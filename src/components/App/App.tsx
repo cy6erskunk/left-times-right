@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import {
   GAME_TIMEOUT_IN_MS,
@@ -34,7 +34,6 @@ export const scenes = {
 function App() {
   const inputRef = useRef<HTMLInputElement>(null)
   const emojiRef = useRef<HTMLDivElement>(null)
-  const timerRef = useRef<number | null>(null)
 
   const [pairs, setPairs] = useState<[number, number][]>(generateAllPairs())
   const [currentPair, setCurrentPair] = useState<[number, number]>(() => {
@@ -83,29 +82,21 @@ function App() {
       newPairs = pairs.filter(([l, r]) => !(l === left && r === right))
     }
 
+    const won = newPairs.length === 0
     setScore(newScore)
-    setHearts(newHearts)
+    setHearts(won ? 0 : newHearts)
     setPairs(newPairs)
 
-    if (isCurrentLove && newPairs.length === 0) {
+    if (won) {
       const updatedGamesWon = gamesWon + 1
       setGamesWon(updatedGamesWon)
       localStorage.setItem(GAMES_WON_KEY, String(updatedGamesWon))
-      setShowEmoji(false)
-      setIsLove(true)
-      setPrevLeft(-Infinity)
-      setPrevRight(-Infinity)
-      setTimeout(() => setHearts(null), 1000) // Show win for a moment, then go to end
-      resetInput()
-      return
     }
 
-    if (newHearts > 0) {
+    if (!won && newHearts > 0) {
       setShowEmoji(true)
       setIsLove(isCurrentLove)
-      if (newPairs.length > 0) {
-        setCurrentPair(pickRandomPair(newPairs))
-      }
+      setCurrentPair(pickRandomPair(newPairs))
     } else {
       setPrevLeft(-Infinity)
       setPrevRight(-Infinity)
@@ -138,17 +129,11 @@ function App() {
   }
 
   const renderGameScene = (): React.JSX.Element => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
-    }
-    timerRef.current = window.setTimeout(updateScore, GAME_TIMEOUT_IN_MS)
-
     const [left, right] = currentPair
 
     return (
       <GameScene
-        key={[left, right, score].join('-')}
+        key={[left, right, score, hearts].join('-')}
         left={left}
         right={right}
         prevLeft={prevLeft}
@@ -166,14 +151,15 @@ function App() {
     )
   }
 
+  const onTimeout = useEffectEvent(updateScore)
   useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current)
-        timerRef.current = null
-      }
+    if (hearts == null || hearts === 0) {
+      return
     }
-  }, [])
+
+    const timer = window.setTimeout(onTimeout, GAME_TIMEOUT_IN_MS)
+    return () => window.clearTimeout(timer)
+  }, [currentPair, hearts])
 
   return (
     <div className="App" role="main">
