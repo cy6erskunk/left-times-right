@@ -1,16 +1,21 @@
 import * as React from 'react'
 
+import { CROWN_EMOJI } from '../../constants'
+
 const EndScene = ({
   score = 0,
   onClick,
   gamesWon,
+  won = false,
 }: {
   score: number
   onClick: () => void
   gamesWon: number
+  won?: boolean
 }): React.ReactElement => (
   <div className={'endScene'}>
-    <div className={'gameOver'}>{'GAME OVER'}</div>
+    {won ? <span role={'img'}>{CROWN_EMOJI.repeat(3)}</span> : null}
+    <div className={'gameOver'}>{won ? 'YOU WON!' : 'GAME OVER'}</div>
     <div className={'finalScore'} aria-label="final score">
       {'Score: '}
       {score}

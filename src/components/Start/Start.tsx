@@ -1,6 +1,6 @@
 import React from 'react'
 
-const CROWN = '👑'
+import { CROWN_EMOJI } from '../../constants'
 
 interface StartSceneProps {
   onClick: () => void
@@ -19,16 +19,16 @@ const StartScene: React.FC<StartSceneProps> = ({
     </button>
     {topScore && Number(topScore) > 0 ? (
       <div className={'topScore'}>
-        <span role={'img'}>{CROWN}</span>
+        <span role={'img'}>{CROWN_EMOJI}</span>
         {topScore}
-        <span role={'img'}>{CROWN}</span>
+        <span role={'img'}>{CROWN_EMOJI}</span>
       </div>
     ) : null}
     {gamesWon && Number(gamesWon) >= 0 ? (
       <div className={'topScore'}>
-        <span role={'img'}>{CROWN + CROWN + CROWN}</span>
+        <span role={'img'}>{CROWN_EMOJI.repeat(3)}</span>
         {gamesWon}
-        <span role={'img'}>{CROWN + CROWN + CROWN}</span>
+        <span role={'img'}>{CROWN_EMOJI.repeat(3)}</span>
       </div>
     ) : null}
   </div>

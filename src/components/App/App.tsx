@@ -173,7 +173,12 @@ function App() {
         ) : hearts != null && hearts > 0 ? (
           renderGameScene()
         ) : (
-          <EndScene score={score} onClick={goToGame} gamesWon={gamesWon} />
+          <EndScene
+            score={score}
+            onClick={goToGame}
+            gamesWon={gamesWon}
+            won={pairs.length === 0}
+          />
         )}
       </React.StrictMode>
     </div>

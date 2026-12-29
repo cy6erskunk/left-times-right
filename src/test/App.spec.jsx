@@ -58,11 +58,13 @@ it('renders outro when lives are gone', () => {
   expect(screen.queryByLabelText('start')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('scores')).not.toBeInTheDocument()
   expect(screen.getByLabelText('final score')).toBeInTheDocument()
+  expect(screen.getByText('GAME OVER')).toBeInTheDocument()
 })
 
 it('counts one win only after all pairs are solved and stays finished', () => {
   vi.useFakeTimers()
   localStorage.removeItem(GAMES_WON_KEY)
+  localStorage.removeItem(TOP_SCORE_KEY)
   try {
     render(<App />)
     act(() => screen.getByRole('button').click())
@@ -94,6 +96,9 @@ it('counts one win only after all pairs are solved and stays finished', () => {
     expect(screen.getByLabelText('final score')).toHaveTextContent(
       String(generateAllPairs().length),
     )
+    expect(getTopScore()).toBe(String(generateAllPairs().length))
+    expect(screen.getByText('YOU WON!')).toBeInTheDocument()
+    expect(screen.queryByText('GAME OVER')).not.toBeInTheDocument()
     act(() => {
       vi.advanceTimersByTime(GAME_TIMEOUT_IN_MS)
     })
