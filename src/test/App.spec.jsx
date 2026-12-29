@@ -1,9 +1,16 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
 import '@testing-library/jest-dom'
 
 import App, { getTopScore, setTopScore } from '../components/App/App'
-import { INITIAL_HEARTS, INITIAL_SCORE, TOP_SCORE_KEY } from '../constants'
+import { generateAllPairs } from '../helpers'
+import {
+  GAME_TIMEOUT_IN_MS,
+  GAMES_WON_KEY,
+  INITIAL_HEARTS,
+  INITIAL_SCORE,
+  TOP_SCORE_KEY,
+} from '../constants'
 
 test('renders without crashing', () => {
   render(<App />)
@@ -51,6 +58,52 @@ it('renders outro when lives are gone', () => {
   expect(screen.queryByLabelText('start')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('scores')).not.toBeInTheDocument()
   expect(screen.getByLabelText('final score')).toBeInTheDocument()
+})
+
+it('counts one win only after all pairs are solved and stays finished', () => {
+  vi.useFakeTimers()
+  localStorage.removeItem(GAMES_WON_KEY)
+  try {
+    render(<App />)
+    act(() => screen.getByRole('button').click())
+    const remaining = new Set(generateAllPairs().map(([a, b]) => `${a}x${b}`))
+
+    while (remaining.size > 0) {
+      expect(localStorage.getItem(GAMES_WON_KEY)).toBeNull()
+      const task = screen.getByLabelText('current task').textContent
+      if (remaining.size === 1) {
+        act(() => {
+          vi.advanceTimersByTime(GAME_TIMEOUT_IN_MS)
+        })
+        expect(localStorage.getItem(GAMES_WON_KEY)).toBeNull()
+        expect(screen.getByLabelText('current task')).toHaveTextContent(task)
+      }
+      expect(remaining.delete(task)).toBe(true)
+      const [left, right] = task.split('x').map(Number)
+      act(() => {
+        vi.advanceTimersByTime(500)
+      })
+      for (const key of String(left * right)
+        .split('')
+        .concat('enter')) {
+        fireEvent.click(document.querySelector(`[data-key="${key}"]`))
+      }
+    }
+
+    expect(localStorage.getItem(GAMES_WON_KEY)).toBe('1')
+    expect(screen.getByLabelText('final score')).toHaveTextContent(
+      String(generateAllPairs().length),
+    )
+    act(() => {
+      vi.advanceTimersByTime(GAME_TIMEOUT_IN_MS)
+    })
+    expect(screen.queryByLabelText('current task')).not.toBeInTheDocument()
+    expect(localStorage.getItem(GAMES_WON_KEY)).toBe('1')
+  } finally {
+    vi.useRealTimers()
+    localStorage.removeItem(GAMES_WON_KEY)
+    localStorage.removeItem(TOP_SCORE_KEY)
+  }
 })
 
 describe('getTopScore', () => {
