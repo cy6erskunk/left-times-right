@@ -16,3 +16,9 @@ test('renders provided score', () => {
   render(<EndScene score={score} />)
   expect(screen.getByLabelText('final score')).toHaveTextContent(String(score))
 })
+
+test('renders a win instead of game over', () => {
+  render(<EndScene score={64} gamesWon={1} won />)
+  expect(screen.getByText('YOU WON!')).toBeInTheDocument()
+  expect(screen.queryByText('GAME OVER')).not.toBeInTheDocument()
+})
